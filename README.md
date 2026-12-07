@@ -1,3 +1,6 @@
+CARA MENJALANKAN (Mac/Linux, dari folder proyek)
+• streamlit run app.py -> buka http://localhost:8501 / https://sistem-penggajian.streamlit.app
+
 # Sistem Penggajian & Presensi - PT A3 Jaya
 
 Project besar Python: dari koneksi database (SQLite) sampai laporan untuk pengguna, dengan dua antarmuka
