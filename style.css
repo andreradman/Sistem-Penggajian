@@ -1,0 +1,239 @@
+/* ==========================================================================
+   style.css - Sistem Penggajian & Presensi PT A3 Jaya
+
+   Prinsip: CSS ini TIDAK memaksa warna latar maupun warna teks dasar.
+   Latar, teks, sidebar, input, dan kartu memakai tema Streamlit sendiri,
+   jadi otomatis benar di pilihan System / Light / Dark.
+   Semua warna turunan (garis, panel, teks redup, badge) dihitung dari warna
+   teks aktif (currentColor) dengan color-mix(), sehingga selalu kontras
+   terhadap latar apa pun. Warna aksen memakai nilai tengah yang terbaca
+   di latar terang maupun gelap.
+
+   Daftar isi
+     0. Design tokens
+     1. Dasar & sidebar
+     2. Komponen (KPI, badge, tabel, daftar, kelas)
+     3. Pratinjau, arsitektur, rumus
+     4. Slip gaji
+     5. Widget Streamlit (tombol, tab)
+     6. Print
+     7. Responsif
+   ========================================================================== */
+
+
+/* 0. DESIGN TOKENS -------------------------------------------------------- */
+:root {
+  /* warna tengah: terbaca di latar terang maupun gelap */
+  --accent: #4F6BF0;
+  --ok:     #16A37A;
+  --warn:   #E0951C;
+  --bad:    #E5484D;
+  --info:   #7B8AA8;
+
+  /* warna kelas pegawai (urutan abjad A=0, B=1, ...); sama dengan PALET_KELAS di app.py */
+  --kelas-0: #4F6BF0;
+  --kelas-1: #14A394;
+  --kelas-2: #D9901A;
+  --kelas-3: #D6478A;
+  --kelas-4: #8B5CF6;
+  --kelas-5: #2A9BD6;
+
+  /* turunan dari warna teks aktif -> otomatis cocok di mode terang / gelap */
+  --line:  color-mix(in srgb, currentColor 22%, transparent);
+  --soft:  color-mix(in srgb, currentColor 7%, transparent);
+  --muted: color-mix(in srgb, currentColor 70%, transparent);
+
+  --radius: 10px;
+}
+
+
+/* 1. DASAR & SIDEBAR ------------------------------------------------------ */
+[data-testid="stMainBlockContainer"], .block-container { max-width: 1200px; }
+[data-testid="stDecoration"], [data-testid="stDeployButton"], footer { display: none !important; }
+
+a, a:hover { text-decoration: none !important; }
+h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; }
+
+.tbl, .kpi-value, .slip, .list-row { font-variant-numeric: tabular-nums; }
+
+.page-sub   { color: var(--muted); font-size: .95rem; margin: -.4rem 0 1.4rem; }
+.side-note  { color: var(--muted); font-size: .78rem; line-height: 1.4; }
+.brand-name { font-weight: 600; font-size: 1.05rem; line-height: 1.2; }
+.brand-sub  { color: var(--muted); font-size: .8rem; margin-bottom: 1rem; }
+
+
+/* 2. KOMPONEN ------------------------------------------------------------- */
+.card-title { font-weight: 600; font-size: 1.02rem; }
+.card-sub   { color: var(--muted); font-size: .84rem; margin: .1rem 0 .8rem; }
+
+/* KPI */
+.kpi { box-sizing: border-box; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius);
+       padding: .9rem 1.1rem; height: 100%; }
+.kpi-label { color: var(--muted); font-size: .8rem; }
+.kpi-value { font-size: 1.5rem; font-weight: 600; line-height: 1.25; margin-top: .15rem; }
+.kpi-hint  { color: var(--muted); font-size: .76rem; margin-top: .2rem; }
+.kpi.accent { background: color-mix(in srgb, var(--accent) 14%, transparent);
+              border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.kpi.accent .kpi-value { color: color-mix(in srgb, var(--accent) 70%, currentColor); }
+
+/* badge: latar = warna 20% transparan, teks = warna dicampur teks aktif agar selalu terbaca */
+.badge, .hrs {
+  --c: var(--info);
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  color: color-mix(in srgb, var(--c) 50%, currentColor);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  border-radius: 999px; font-weight: 600; white-space: nowrap;
+}
+.badge { display: inline-block; padding: .1rem .6rem; font-size: .76rem; line-height: 1.4; }
+.b-ok { --c: var(--ok); }     .b-warn { --c: var(--warn); }
+.b-bad { --c: var(--bad); }   .b-info { --c: var(--info); }
+.b-muted { --c: currentColor; }
+.k-0 { --c: var(--kelas-0); } .k-1 { --c: var(--kelas-1); } .k-2 { --c: var(--kelas-2); }
+.k-3 { --c: var(--kelas-3); } .k-4 { --c: var(--kelas-4); } .k-5 { --c: var(--kelas-5); }
+
+/* satu baris keterangan kecil */
+.chips { color: var(--muted); font-size: .82rem; margin: .1rem 0 .8rem; line-height: 1.7; }
+.chip  { display: inline-block; margin-right: 1.1rem; }
+.chip b { font-weight: 600; color: inherit; }
+
+/* tabel */
+.tbl-wrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tbl th { color: var(--muted); font-size: .8rem; font-weight: 500; padding: .55rem .7rem; text-align: inherit;
+          background: var(--soft); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: .6rem .7rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tbody tr:hover td { background: var(--soft); }
+.tbl tr.total td { font-weight: 600; background: var(--soft); }
+.tbl .a-l { text-align: left; } .tbl .a-r { text-align: right; } .tbl .a-c { text-align: center; }
+.tbl .progress { margin: 0; min-width: 90px; }
+
+/* jam kerja per minggu: lembur / standar / kurang / belum diisi */
+.hrs { display: inline-block; min-width: 2.4rem; padding: .1rem .45rem; border-radius: 8px; text-align: center; }
+.hrs.over  { --c: var(--ok); }
+.hrs.ok    { --c: var(--info); }
+.hrs.under { --c: var(--bad); }
+.hrs.none  { --c: currentColor; }
+.legend { display: flex; gap: 1rem; flex-wrap: wrap; color: var(--muted); font-size: .78rem; margin: .8rem 0 .3rem; }
+
+/* daftar baris */
+.list-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+            padding: .6rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.list-row:last-child { border-bottom: none; }
+.list-row .l { display: flex; align-items: center; gap: .6rem; }
+.list-row .sub { color: var(--muted); font-size: .8rem; }
+.list-row .r { font-weight: 600; text-align: right; }
+
+.progress { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin: .4rem 0 .5rem; }
+.progress-bar { height: 100%; border-radius: 999px; background: var(--accent); }
+
+.inline-status { font-size: .8rem; margin: -.3rem 0 .6rem; }
+.week-std { color: var(--muted); font-size: .76rem; margin-left: .2rem; }
+
+
+/* 3. PRATINJAU, ARSITEKTUR, RUMUS ---------------------------------------- */
+/* pratinjau estimasi lembur (halaman presensi) */
+.preview { background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius);
+           padding: .7rem 1rem .1rem; margin: .4rem 0 .9rem; }
+.preview-title { font-weight: 600; font-size: .88rem; margin-bottom: .3rem; }
+.preview-title .badge { margin-left: .5rem; }
+
+/* diagram arsitektur (dashboard) */
+.flow { display: flex; align-items: stretch; gap: .4rem; flex-wrap: wrap; margin: .3rem 0 1rem; }
+.flow-box { flex: 1 1 150px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius);
+            padding: .75rem .9rem; display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; }
+.flow-box b { font-weight: 600; color: color-mix(in srgb, var(--accent) 70%, currentColor); }
+.flow-box span { color: var(--muted); }
+.flow-box .flow-file { font-size: .76rem; margin-top: .2rem; }
+.flow-arrow { align-self: center; color: var(--muted); font-size: 1.1rem; }
+
+/* rumus langkah demi langkah (penggajian & slip) */
+.rumus { display: flex; flex-direction: column; gap: .6rem; margin-top: .6rem; }
+.rumus-step { display: flex; align-items: flex-start; gap: .85rem; }
+.step-no { flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: flex; align-items: center;
+           justify-content: center; font-size: .82rem; font-weight: 600;
+           color: color-mix(in srgb, var(--accent) 70%, currentColor);
+           background: color-mix(in srgb, var(--accent) 16%, transparent);
+           border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.step-title { font-weight: 600; font-size: .95rem; line-height: 1.3; }
+.formula { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .84rem;
+           background: var(--soft); border: 1px solid var(--line); border-radius: 8px;
+           padding: .35rem .6rem; margin-top: .25rem; font-variant-numeric: tabular-nums; }
+.formula b { font-weight: 600; }
+.formula-eq { color: var(--muted); margin: 0 .2rem; }
+
+
+/* 4. SLIP GAJI ------------------------------------------------------------ */
+.slip { max-width: 600px; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.6rem 1.8rem; }
+.slip-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem;
+             padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.slip-co   { font-weight: 600; font-size: 1.1rem; }
+.slip-doc  { color: var(--muted); font-size: .82rem; }
+.slip-period { text-align: right; font-size: .78rem; }
+.slip-period span { color: var(--muted); }
+.slip-period b { display: block; font-size: .95rem; font-weight: 600; }
+.slip-meta { display: flex; gap: 2.5rem; padding: 1rem 0 .4rem; }
+.slip-meta span { display: block; color: var(--muted); font-size: .78rem; }
+.slip-meta b { font-size: 1rem; font-weight: 600; }
+.slip-section { color: var(--muted); font-size: .8rem; margin: 1rem 0 .2rem; }
+.slip-row { display: flex; justify-content: space-between; align-items: center; padding: .45rem 0;
+            font-size: .92rem; border-bottom: 1px dashed var(--line); }
+.slip-row .sub { color: var(--muted); font-size: .8rem; margin-left: .4rem; }
+.slip-row.strong { font-weight: 600; }
+.slip-row.minus .v { color: color-mix(in srgb, var(--bad) 70%, currentColor); }
+.slip-net { display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem;
+            padding: .9rem 1.1rem; border-radius: var(--radius);
+            background: color-mix(in srgb, var(--accent) 16%, transparent);
+            border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.slip-net b { font-size: 1.4rem; font-weight: 600; }
+.slip-foot { color: var(--muted); font-size: .74rem; text-align: center; margin-top: 1rem; }
+
+
+/* 5. WIDGET STREAMLIT ----------------------------------------------------- */
+/* tombol utama memakai warna aksen kita (bawaan Streamlit merah) */
+.stButton > button[kind="primary"],
+.stDownloadButton > button[kind="primary"],
+[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"] {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+.stButton > button[kind="primary"]:hover,
+.stDownloadButton > button[kind="primary"]:hover,
+[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"]:hover {
+  background: var(--accent); border-color: var(--accent); color: #fff; filter: brightness(.9);
+}
+/* tombol biasa: hover memakai aksen kita */
+.stButton > button[kind="secondary"]:hover { border-color: var(--accent); color: color-mix(in srgb, var(--accent) 70%, currentColor); }
+/* kolom isian yang sedang diketik */
+[data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within,
+[data-baseweb="select"] > div:focus-within { border-color: var(--accent) !important; }
+/* konfirmasi hapus: merah */
+[class*="st-key-hapus-ya"] button[kind="primary"] { background: var(--bad); border-color: var(--bad); }
+
+/* tab aktif */
+button[data-baseweb="tab"][aria-selected="true"] { color: color-mix(in srgb, var(--accent) 70%, currentColor); }
+[data-baseweb="tab-highlight"] { background-color: var(--accent) !important; }
+
+/* form tanpa bingkai ganda di dalam kartu */
+[data-testid="stForm"] { border: none; padding: 0; }
+
+
+/* 6. PRINT (Ctrl/Cmd + P untuk slip) ------------------------------------- */
+@media print {
+  [data-testid="stSidebar"], [data-testid="stHeader"], [data-testid="stToolbar"],
+  [data-testid="stExpandSidebarButton"], [data-testid="stExpander"], [data-testid="stAlert"],
+  .stButton, .stDownloadButton, [data-testid="stSelectbox"], [data-testid="stCaptionContainer"] { display: none !important; }
+  .stApp, [data-testid="stAppViewContainer"] { background: #fff !important; }
+  .stApp, .stApp * { color: #000 !important; }          /* kertas selalu putih, teks hitam */
+  [data-testid="stMainBlockContainer"], .block-container { padding: 0; max-width: 100%; }
+  .slip { border: 1px solid #999; max-width: 100%; break-inside: avoid; page-break-inside: avoid; }
+  .slip-net { background: none !important; border: 1px solid #000; }
+  .badge, .hrs { background: none !important; border: 1px solid #999; }
+  .tbl th, .tbl tr.total td, .kpi, .preview { background: none !important; }
+}
+
+
+/* 7. RESPONSIF ------------------------------------------------------------ */
+@media (max-width: 900px) {
+  .slip { padding: 1.2rem 1rem; }
+  .slip-meta { gap: 1.4rem; flex-wrap: wrap; }
+  .flow-arrow { display: none; }
+}
